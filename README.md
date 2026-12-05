@@ -213,6 +213,38 @@ built-ins `{{_date}}` `{{_time}}` `{{_datetime}}` `{{_user}}` (the signed-in ema
 
 ---
 
+## 4. Optional: load medicines from Meditrak
+
+The **Meditrak medication schedule** template can fill itself from
+[Meditrak](https://github.com/whizbangpop/meditrak). Pick the template, click **Load from Meditrak**,
+tick the doses you want (one row per scheduled time; timed doses are ticked by default) and click
+**Add Selected to Label**. It fills the time, medication and dose rows, the patient name and any
+instructions or schedule notes. Check the preview, then print. The list is fetched when you click
+and isn't stored.
+
+1. In Meditrak, each person whose medicines you want goes to **Profile → API keys → Create key** and
+   copies the key (starts `mtk_`).
+2. If Meditrak is behind Cloudflare Access, create a service token and a second Access application
+   for the Meditrak host with **path `api/v1`** and a **Service Auth** policy for that token (same
+   pattern as the agent's `/agent` application above).
+3. Add to `label-server/.env` and run `docker compose up -d`:
+
+   ```env
+   MEDITRAK_URL=https://meditrak.hendonet.xyz
+   MEDITRAK_TOKENS=mtk_firstperson,mtk_secondperson
+   MEDITRAK_CF_ACCESS_CLIENT_ID=xxxx.access
+   MEDITRAK_CF_ACCESS_CLIENT_SECRET=xxxx
+   ```
+
+With more than one key, a person picker appears. **Anyone who can open the label site can see the
+linked people's medicines**, so keep the label site's Access policy as tight as Meditrak's. Revoke a
+key in Meditrak to cut off access.
+
+Other templates can use this too: add `"meditrak": {"rows": 8, "time": "time{n}", "medication":
+"med{n}", "dose": "dose{n}", "patient": "patient", "notes": "notes"}` naming your template's fields.
+
+---
+
 ## Reference
 
 ### Server environment
@@ -226,10 +258,12 @@ built-ins `{{_date}}` `{{_time}}` `{{_datetime}}` `{{_user}}` (the signed-in ema
 | `JOB_TIMEOUT_MS` | 60000 | How long to wait for the printer to confirm |
 | `TZ` | UTC | Affects `{{_date}}` / `{{_time}}` |
 | `PORT` | 3000 | |
+| `MEDITRAK_URL`, `MEDITRAK_TOKENS` | | Load medicines from Meditrak (section 4) |
+| `MEDITRAK_CF_ACCESS_CLIENT_ID`, `..._SECRET` | | Access service token for Meditrak's API |
 
 ### HTTP API (all behind Access)
 
-`GET /api/templates` · `GET /api/agents` · `GET /api/jobs` · `GET /api/me` ·
+`GET /api/templates` · `GET /api/agents` · `GET /api/jobs` · `GET /api/me` · `GET /api/meditrak` ·
 `POST /api/preview {templateId, fields}` → PNG ·
 `POST /api/print {templateId, fields, copies, agentId?}` → job JSON (waits for the printer's confirmation).
 

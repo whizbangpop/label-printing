@@ -216,3 +216,17 @@ table.grid td.content { max-width: 160px; overflow: hidden; text-overflow: ellip
   font-size: 10px;
   color: #666666;
 }
+
+/* ---------- Meditrak import ---------- */
+.mt-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mt-controls select { width: auto; min-width: 160px; }
+#mtMsg { margin-top: 6px; }
+.mt-table { border: 1px solid #999999; margin-top: 6px; }
+.mt-table td { vertical-align: top; }
+.mt-table .mt-check { width: 18px; text-align: center; }
+.mt-table td.mt-time { font-family: "Courier New", Courier, monospace; font-weight: bold; white-space: nowrap; }
+.mt-table td.mt-sched { color: #555555; }
+.mt-table tr.mt-untimed td { color: #555555; }
+.mt-apply { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
+.mt-count { font-size: 11px; }
+.mt-count.over { color: #cc0000; font-weight: bold; }

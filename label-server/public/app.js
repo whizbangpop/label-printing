@@ -72,6 +72,7 @@ function selectTemplate(id) {
   $('tplMedia').textContent = mediaText(t);
   $('currentTpl').textContent = t.name;
   buildFields(t);
+  setupMeditrak(t);
   renderTemplateList($('templateSearch').value);
   schedulePreview(0);
   updatePrintButton();
@@ -370,12 +371,162 @@ async function refreshJobs() {
   } catch { /* ignore */ }
 }
 
+// ---------- Meditrak import ----------
+// Templates with a "meditrak" block can be filled from Meditrak: pick a
+// person, tick the doses to include, and they're written into the rows.
+const mt = { people: [], loadedFor: null };
+
+function setupMeditrak(t) {
+  $('mtBox').hidden = !t.meditrak;
+  if (!t.meditrak) return;
+  if (mt.loadedFor !== null && mt.people.length) renderMeditrakList();
+  else {
+    $('mtListWrap').hidden = true;
+    setMtMsg(state.meditrakConfigured === false
+      ? 'Meditrak is not set up on this server. Set MEDITRAK_URL and MEDITRAK_TOKENS to enable it.'
+      : '', state.meditrakConfigured === false ? 'info' : '');
+  }
+  $('mtLoad').disabled = state.meditrakConfigured === false;
+}
+
+function setMtMsg(text, kind = '') {
+  const el = $('mtMsg');
+  el.className = kind ? `msg ${kind}` : 'msg';
+  el.textContent = text;
+}
+
+$('mtLoad').addEventListener('click', async () => {
+  $('mtLoad').disabled = true;
+  $('mtLoad').textContent = 'Loading...';
+  setMtMsg('');
+  try {
+    const data = await (await api('/api/meditrak')).json();
+    if (!data.configured) {
+      setMtMsg('Meditrak is not set up on this server. Set MEDITRAK_URL and MEDITRAK_TOKENS to enable it.', 'info');
+      return;
+    }
+    mt.people = data.people;
+    mt.loadedFor = Date.now();
+    const sel = $('mtPerson');
+    const prev = sel.value;
+    sel.replaceChildren(...mt.people.map((p) => Object.assign(document.createElement('option'), { value: p.id, textContent: p.name })));
+    if (mt.people.some((p) => p.id === prev)) sel.value = prev;
+    $('mtPersonWrap').hidden = mt.people.length < 2;
+    if (data.errors.length) setMtMsg(`Error: ${data.errors.join(' ')}`, 'err');
+    if (!mt.people.length) { $('mtListWrap').hidden = true; return; }
+    renderMeditrakList(true);
+  } catch (err) {
+    setMtMsg(`Error: could not load medications (${err.message}).`, 'err');
+  } finally {
+    $('mtLoad').disabled = false;
+    $('mtLoad').textContent = mt.loadedFor ? 'Reload' : 'Load from Meditrak';
+  }
+});
+
+$('mtPerson').addEventListener('change', () => renderMeditrakList(true));
+
+function currentPerson() {
+  return mt.people.find((p) => p.id === $('mtPerson').value) || mt.people[0];
+}
+
+function renderMeditrakList(resetSelection = false) {
+  const person = currentPerson();
+  const rows = state.current.meditrak.rows;
+  const body = $('mtList');
+  const kept = resetSelection ? null : new Set([...body.querySelectorAll('input:checked')].map((c) => c.value));
+  body.replaceChildren();
+  $('mtListWrap').hidden = false;
+  if (!person.entries.length) {
+    body.innerHTML = '<tr><td colspan="5">No active medications in Meditrak.</td></tr>';
+    updateMtCount();
+    return;
+  }
+  let ticked = 0;
+  for (const e of person.entries) {
+    const tr = document.createElement('tr');
+    if (!e.timed) tr.className = 'mt-untimed';
+    const box = Object.assign(document.createElement('input'), { type: 'checkbox', value: e.key });
+    box.setAttribute('aria-label', `${e.time || 'No time'} ${e.medication}`);
+    // Default: timed doses, up to the number of rows on the label.
+    box.checked = kept ? kept.has(e.key) : e.timed && ticked < rows;
+    if (box.checked) ticked++;
+    box.addEventListener('change', updateMtCount);
+    const cells = [box, e.time || '-', e.medication, e.dose, e.note];
+    cells.forEach((c, i) => {
+      const td = document.createElement('td');
+      if (i === 0) { td.className = 'mt-check'; td.append(c); } else td.textContent = c;
+      if (i === 1) td.className = 'mt-time';
+      if (i === 4) td.className = 'mt-sched';
+      tr.append(td);
+    });
+    body.append(tr);
+  }
+  updateMtCount();
+}
+
+function selectedEntries() {
+  const person = currentPerson();
+  const keys = new Set([...$('mtList').querySelectorAll('input:checked')].map((c) => c.value));
+  return person ? person.entries.filter((e) => keys.has(e.key)) : [];
+}
+
+function updateMtCount() {
+  const rows = state.current?.meditrak?.rows ?? 0;
+  const n = selectedEntries().length;
+  const all = $('mtList').querySelectorAll('input[type=checkbox]');
+  $('mtAll').checked = all.length > 0 && n === all.length;
+  $('mtAll').indeterminate = n > 0 && n < all.length;
+  const count = $('mtCount');
+  count.textContent = n > rows ? `${n} selected. The label holds ${rows}; untick ${n - rows}.` : `${n} of ${rows} rows selected.`;
+  count.className = n > rows ? 'mt-count over' : 'mt-count';
+  $('mtApply').disabled = n === 0 || n > rows;
+}
+
+$('mtAll').addEventListener('change', (e) => {
+  for (const c of $('mtList').querySelectorAll('input[type=checkbox]')) c.checked = e.target.checked;
+  updateMtCount();
+});
+
+$('mtApply').addEventListener('click', () => {
+  const cfg = state.current?.meditrak;
+  if (!cfg) return;
+  const form = $('labelForm');
+  const fieldByName = Object.fromEntries(state.current.fields.map((f) => [f.name, f]));
+  const set = (name, value) => {
+    const el = name && form.elements.namedItem(name);
+    if (!el) return;
+    const max = fieldByName[name]?.maxLength;
+    el.value = max ? String(value ?? '').slice(0, max) : String(value ?? '');
+  };
+  const chosen = selectedEntries();
+  for (let n = 1; n <= cfg.rows; n++) {
+    const e = chosen[n - 1];
+    set(cfg.time.replace('{n}', n), e?.time ?? '');
+    set(cfg.medication.replace('{n}', n), e?.medication ?? '');
+    set(cfg.dose.replace('{n}', n), e?.dose ?? '');
+  }
+  if (cfg.patient) set(cfg.patient, currentPerson()?.name ?? '');
+  if (cfg.notes) {
+    // Instructions and schedule notes for the chosen medicines, once each.
+    const seen = new Set();
+    const notes = [];
+    for (const e of chosen) for (const n of e.notes || []) {
+      const line = `${e.medName}: ${n}`;
+      if (!seen.has(line)) { seen.add(line); notes.push(line); }
+    }
+    set(cfg.notes, notes.join('; '));
+  }
+  onFieldChange();
+  setMtMsg(`${chosen.length} entr${chosen.length === 1 ? 'y' : 'ies'} added to the label. Check the preview, then print.`, 'ok');
+});
+
 // ---------- boot ----------
 async function boot() {
   $('templateSearch').addEventListener('input', (e) => renderTemplateList(e.target.value));
   try {
     const me = await (await api('/api/me')).json();
     $('user').textContent = me.email ? `Logged in as: ${me.email}` : '';
+    state.meditrakConfigured = Boolean(me.meditrak);
   } catch { /* ignore */ }
   try {
     state.templates = await (await api('/api/templates')).json();

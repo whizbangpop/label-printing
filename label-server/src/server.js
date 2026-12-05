@@ -7,6 +7,7 @@ import { AgentHub } from './agents.js';
 import { accessMiddleware, accessVerificationEnabled, safeEqual, verifyAccess } from './auth.js';
 import { getTemplate, loadTemplates, publicTemplate, USER_DIR } from './templates.js';
 import { renderLabel } from './render.js';
+import { fetchPeople, meditrakConfigured } from './meditrak.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
@@ -39,7 +40,7 @@ app.use(accessMiddleware());
 app.use(express.json({ limit: '256kb' }));
 
 app.get('/api/me', (req, res) => {
-  res.json({ email: req.identity?.email || null, accessVerified: accessVerificationEnabled });
+  res.json({ email: req.identity?.email || null, accessVerified: accessVerificationEnabled, meditrak: meditrakConfigured });
 });
 
 app.get('/api/templates', (_req, res) => {
@@ -51,6 +52,16 @@ app.get('/api/agents', (_req, res) => {
     id: a.id, name: a.name, version: a.version, printer: a.printer,
     connectedAt: a.connectedAt, lastSeen: new Date(a.lastSeen).toISOString(),
   })));
+});
+
+// Medication lists for templates that import from Meditrak. Fetched live on
+// request; nothing is cached or stored.
+app.get('/api/meditrak', async (_req, res, next) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    if (!meditrakConfigured) return res.json({ configured: false, people: [], errors: [] });
+    res.json({ configured: true, ...(await fetchPeople()) });
+  } catch (err) { next(err); }
 });
 
 app.get('/api/jobs', (_req, res) => res.json(jobs.slice(0, 30)));

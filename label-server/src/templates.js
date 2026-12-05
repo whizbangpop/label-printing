@@ -86,6 +86,7 @@ export function publicTemplate(t) {
     labelName: g.label.name,
     lengthMm: Math.round((g.print.height / (300 / 25.4)) * 10) / 10,
     fitsContent: Boolean(t.trim),
+    meditrak: t.meditrak || null,
     fields: t.fields,
     source: t._source,
   };

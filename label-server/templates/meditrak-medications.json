@@ -1,7 +1,7 @@
 {
   "id": "meditrak-medications",
   "name": "Meditrak medication schedule",
-  "description": "Medicines with their times (24-hour HHMM) and doses, Meditrak branded. 62 mm continuous tape; prints only the rows you fill in.",
+  "description": "Medicines with their times (24-hour HHMM) and doses, Meditrak branded. Type them in or load them from Meditrak. 62 mm continuous tape; prints only the rows you fill in.",
   "category": "Health",
   "label": "62",
   "lengthMm": 90,
@@ -895,5 +895,13 @@
         }
       ]
     }
-  ]
+  ],
+  "meditrak": {
+    "rows": 8,
+    "time": "time{n}",
+    "medication": "med{n}",
+    "dose": "dose{n}",
+    "patient": "patient",
+    "notes": "notes"
+  }
 }

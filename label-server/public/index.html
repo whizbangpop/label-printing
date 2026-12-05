@@ -48,6 +48,26 @@
             <tr><th>Label Size:</th><td id="tplMedia"></td></tr>
             <tr><th>Description:</th><td id="tplDesc"></td></tr>
           </table>
+          <div id="mtBox" hidden>
+            <div class="section">Import from Meditrak</div>
+            <div class="mt-controls">
+              <label id="mtPersonWrap" hidden>Person: <select id="mtPerson"></select></label>
+              <button type="button" id="mtLoad" class="btn">Load from Meditrak</button>
+            </div>
+            <div id="mtMsg" class="msg" role="status"></div>
+            <div id="mtListWrap" hidden>
+              <table class="grid mt-table">
+                <thead>
+                  <tr><th class="mt-check"><input type="checkbox" id="mtAll" aria-label="Select all"></th><th>Time</th><th>Medication</th><th>Dose</th><th>Schedule</th></tr>
+                </thead>
+                <tbody id="mtList"></tbody>
+              </table>
+              <div class="button-row mt-apply">
+                <span id="mtCount" class="mt-count"></span>
+                <button type="button" id="mtApply" class="btn btn-primary">Add Selected to Label</button>
+              </div>
+            </div>
+          </div>
           <div class="section">Field Values</div>
           <div id="fields" class="fields"></div>
           <div id="formMsg" class="msg" role="alert"></div>
