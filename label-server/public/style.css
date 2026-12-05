@@ -143,6 +143,11 @@ table.info td { padding: 2px 0; }
 .fields .row > label { padding-top: 3px; text-align: right; }
 .fields .row input[type="text"], .fields .row input[type="number"], .fields .row select { width: 100%; }
 .fields .help { grid-column: 2; font-size: 10px; color: #555555; }
+.fields .group-cells { display: flex; gap: 4px; min-width: 0; }
+.fields .group-cells input { flex: 1 1 0; min-width: 0; width: auto; }
+.fields .group-cells.captions span { flex: 1 1 0; font-size: 10px; font-weight: bold; color: #555555; padding-left: 1px; }
+.fields .row:has(.captions) { padding-bottom: 0; }
+.fields input.bad { border-color: #cc0000; background: #ffe6e6; }
 .req { color: #cc0000; font-weight: bold; }
 .note { font-size: 10px; color: #555555; margin-top: 6px; }
 

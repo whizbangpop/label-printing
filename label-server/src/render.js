@@ -3,7 +3,7 @@ import path from 'node:path';
 import { createCanvas, loadImage, GlobalFonts } from '@napi-rs/canvas';
 import QRCode from 'qrcode';
 import bwipjs from 'bwip-js';
-import { resolveGeometry } from './labels.js';
+import { DOTS_PER_MM, resolveGeometry } from './labels.js';
 
 // ---------- fonts ----------
 const FONT_DIRS = [process.env.FONTS_DIR || '/data/fonts', '/usr/share/fonts'];
@@ -104,16 +104,27 @@ function drawText(ctx, el, text) {
   const innerW = w - pad * 2;
   const innerH = h - pad * 2;
 
-  let size = maxSize;
-  let lines;
-  for (;;) {
+  // Largest size (from..to) at which the text fits the box, or null.
+  const fit = (from, to, wrapping) => {
+    for (let s = from; s >= to; s--) {
+      ctx.font = fontString(s, el);
+      const ls = wrapText(ctx, text, innerW, wrapping);
+      const widest = Math.max(0, ...ls.map((l) => ctx.measureText(l).width));
+      if (ls.length * s * lineHeight <= innerH && widest <= innerW) return { size: s, lines: ls };
+    }
+    return null;
+  };
+  // singleLineMin: stay on one line while the font can be at least that size;
+  // only wrap when it can't (avoids orphans like a lone "mg").
+  let best = wrap && el.singleLineMin ? fit(maxSize, Math.max(minSize, el.singleLineMin), false) : null;
+  best ??= fit(maxSize, minSize, wrap);
+  let size = best?.size ?? minSize;
+  let lines = best?.lines;
+  if (!lines) {
     ctx.font = fontString(size, el);
     lines = wrapText(ctx, text, innerW, wrap);
-    const widest = Math.max(0, ...lines.map((l) => ctx.measureText(l).width));
-    const total = lines.length * size * lineHeight;
-    if ((total <= innerH && widest <= innerW) || size <= minSize) break;
-    size -= 1;
   }
+  ctx.font = fontString(size, el);
 
   ctx.save();
   if (el.background === 'black') {
@@ -192,6 +203,88 @@ async function drawImageEl(ctx, el, template) {
   ctx.drawImage(img, el.x + (el.w - dw) / 2, el.y + (el.h - dh) / 2, dw, dh);
 }
 
+// ---------- elements ----------
+function isShown(el, values) {
+  if (el.showIf && isEmpty(values[el.showIf])) return false;
+  if (el.hideIf && !isEmpty(values[el.hideIf])) return false;
+  return true;
+}
+
+/** Draw one element. Returns how far down it reaches (in the current frame), or null if nothing was drawn. */
+async function drawElement(ctx, el, values, template) {
+  switch (el.type) {
+    case 'text': {
+      const text = substitute(el.text, values);
+      if (!text) return null;
+      drawText(ctx, el, text);
+      return el.y + el.h;
+    }
+    case 'qr': {
+      const value = substitute(el.value, values);
+      if (!value) return null;
+      drawQr(ctx, el, value);
+      return el.y + (el.size ?? Math.min(el.w, el.h));
+    }
+    case 'barcode': {
+      const value = substitute(el.value, values);
+      if (!value) return null;
+      await drawBarcode(ctx, el, value);
+      return el.y + el.h;
+    }
+    case 'image':
+      await drawImageEl(ctx, el, template);
+      return el.y + el.h;
+    case 'rect':
+      ctx.save();
+      if (el.fill) {
+        ctx.fillStyle = '#000';
+        ctx.beginPath();
+        if (el.radius) ctx.roundRect(el.x, el.y, el.w, el.h, el.radius);
+        else ctx.rect(el.x, el.y, el.w, el.h);
+        ctx.fill();
+      } else {
+        ctx.lineWidth = el.stroke ?? 3;
+        ctx.strokeStyle = '#000';
+        const o = ctx.lineWidth / 2;
+        ctx.beginPath();
+        if (el.radius) ctx.roundRect(el.x + o, el.y + o, el.w - 2 * o, el.h - 2 * o, el.radius);
+        else ctx.rect(el.x + o, el.y + o, el.w - 2 * o, el.h - 2 * o);
+        ctx.stroke();
+      }
+      ctx.restore();
+      return el.y + el.h;
+    case 'line': {
+      const w = el.width ?? 3;
+      ctx.save();
+      ctx.lineWidth = w;
+      ctx.strokeStyle = '#000';
+      ctx.beginPath();
+      ctx.moveTo(el.x1, el.y1);
+      ctx.lineTo(el.x2, el.y2);
+      ctx.stroke();
+      ctx.restore();
+      return Math.max(el.y1, el.y2) + w / 2;
+    }
+    case 'group': {
+      // Children are positioned relative to the group's top-left corner.
+      const gy = el.y ?? 0;
+      let bottom = null;
+      ctx.save();
+      ctx.translate(el.x ?? 0, gy);
+      for (const child of el.elements) {
+        if (!isShown(child, values)) continue;
+        const b = await drawElement(ctx, child, values, template);
+        if (b !== null) bottom = Math.max(bottom ?? 0, b);
+      }
+      ctx.restore();
+      if (el.h !== undefined) return gy + el.h;
+      return bottom === null ? null : gy + bottom;
+    }
+    default:
+      throw new Error(`Unknown element type "${el.type}"`);
+  }
+}
+
 // ---------- main ----------
 /**
  * Render a template with the user's values.
@@ -211,6 +304,10 @@ export async function renderLabel(template, input = {}, ctxInfo = {}) {
     if (f.type === 'checkbox') v =v === true || v === 'true' || v === 'on';
     if (f.required && isEmpty(v) && !ctxInfo.lenient) throw Object.assign(new Error(`"${f.label || f.name}" is required`), { status: 400 });
     if (typeof v === 'string' && f.maxLength) v = v.slice(0, f.maxLength);
+    if (f.pattern && typeof v === 'string' && v.trim() && !ctxInfo.lenient && !new RegExp(f.pattern).test(v.trim())) {
+      const where = f.group ? `${f.group}: ${f.label || f.name}` : (f.label || f.name);
+      throw Object.assign(new Error(`${where}: ${f.patternMessage || 'invalid format'}`), { status: 400 });
+    }
     values[f.name] = v;
   }
 
@@ -220,49 +317,36 @@ export async function renderLabel(template, input = {}, ctxInfo = {}) {
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, width, height);
 
+  // Elements are drawn in order. A "flow" element goes directly below
+  // everything drawn before it, at its own y offset (the gap above it), so
+  // hidden optional rows leave no gaps. "group" elements bundle children
+  // positioned relative to the group, e.g. one row of a table.
+  let cursor = 0;
   for (const el of template.elements) {
-    if (el.showIf && isEmpty(values[el.showIf])) continue;
-    if (el.hideIf && !isEmpty(values[el.hideIf])) continue;
-    switch (el.type) {
-      case 'text': {
-        const text = substitute(el.text, values);
-        if (text) drawText(ctx, el, text);
-        break;
-      }
-      case 'qr': drawQr(ctx, el, substitute(el.value, values)); break;
-      case 'barcode': await drawBarcode(ctx, el, substitute(el.value, values)); break;
-      case 'image': await drawImageEl(ctx, el, template); break;
-      case 'rect':
-        ctx.save();
-        if (el.fill) { ctx.fillStyle = '#000'; ctx.fillRect(el.x, el.y, el.w, el.h); } else {
-          ctx.lineWidth = el.stroke ?? 3;
-          ctx.strokeStyle = '#000';
-          const o = ctx.lineWidth / 2;
-          ctx.beginPath();
-          if (el.radius) ctx.roundRect(el.x + o, el.y + o, el.w - 2 * o, el.h - 2 * o, el.radius);
-          else ctx.rect(el.x + o, el.y + o, el.w - 2 * o, el.h - 2 * o);
-          ctx.stroke();
-        }
-        ctx.restore();
-        break;
-      case 'line':
-        ctx.save();
-        ctx.lineWidth = el.width ?? 3;
-        ctx.strokeStyle = '#000';
-        ctx.beginPath();
-        ctx.moveTo(el.x1, el.y1);
-        ctx.lineTo(el.x2, el.y2);
-        ctx.stroke();
-        ctx.restore();
-        break;
-      default:
-        throw new Error(`Unknown element type "${el.type}"`);
+    if (!isShown(el, values)) continue;
+    const top = el.flow ? cursor : 0;
+    ctx.save();
+    ctx.translate(0, top);
+    const bottom = await drawElement(ctx, el, values, template);
+    ctx.restore();
+    if (bottom !== null) cursor = Math.max(cursor, top + bottom);
+  }
+
+  // Continuous tape: cut the label just below the content instead of
+  // printing the template's full (maximum) length.
+  let drawn = canvas;
+  if (template.trim) {
+    const min = template.minLengthMm ? Math.round(template.minLengthMm * DOTS_PER_MM) : 0;
+    const length = Math.min(height, Math.max(min, Math.ceil(cursor + (template.trimMargin ?? 16))));
+    if (length < height) {
+      drawn = createCanvas(width, length);
+      drawn.getContext('2d').drawImage(canvas, 0, 0);
     }
   }
 
   // Rotate into printer orientation (printer image is always `printable width` wide).
   // Previews skip this so users see the label the way it reads.
-  let out = canvas;
+  let out = drawn;
   if (geo.rotate && !ctxInfo.preview) {
     out = createCanvas(geo.print.width, geo.print.height);
     const o = out.getContext('2d');
@@ -272,7 +356,7 @@ export async function renderLabel(template, input = {}, ctxInfo = {}) {
     else if (geo.rotate === 180) o.translate(pw, ph);
     else o.translate(0, ph);
     o.rotate((geo.rotate * Math.PI) / 180);
-    o.drawImage(canvas, 0, 0);
+    o.drawImage(drawn, 0, 0);
   }
 
   // Threshold to pure black/white so the preview is exactly what the printer will produce.

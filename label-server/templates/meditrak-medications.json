@@ -1,0 +1,899 @@
+{
+  "id": "meditrak-medications",
+  "name": "Meditrak medication schedule",
+  "description": "Medicines with their times (24-hour HHMM) and doses, Meditrak branded. 62 mm continuous tape; prints only the rows you fill in.",
+  "category": "Health",
+  "label": "62",
+  "lengthMm": 90,
+  "trim": true,
+  "minLengthMm": 30,
+  "fields": [
+    {
+      "name": "patient",
+      "label": "Patient name",
+      "type": "text",
+      "maxLength": 60,
+      "placeholder": "Jane Smith"
+    },
+    {
+      "name": "date",
+      "label": "Date",
+      "type": "date",
+      "default": "today"
+    },
+    {
+      "name": "time1",
+      "group": "Item 1",
+      "label": "Time (HHMM)",
+      "type": "text",
+      "required": true,
+      "placeholder": "0800",
+      "maxLength": 4,
+      "inputMode": "numeric",
+      "width": "84px",
+      "pattern": "^([01][0-9]|2[0-3])[0-5][0-9]$",
+      "patternMessage": "Enter the time as 24-hour HHMM, for example 0800 or 2130."
+    },
+    {
+      "name": "med1",
+      "group": "Item 1",
+      "label": "Medication",
+      "type": "text",
+      "required": true,
+      "placeholder": "Paracetamol 500 mg",
+      "maxLength": 60
+    },
+    {
+      "name": "dose1",
+      "group": "Item 1",
+      "label": "Dose",
+      "type": "text",
+      "required": true,
+      "placeholder": "2 tablets",
+      "maxLength": 30,
+      "width": "130px"
+    },
+    {
+      "name": "time2",
+      "group": "Item 2",
+      "label": "Time (HHMM)",
+      "type": "text",
+      "required": false,
+      "maxLength": 4,
+      "inputMode": "numeric",
+      "width": "84px",
+      "pattern": "^([01][0-9]|2[0-3])[0-5][0-9]$",
+      "patternMessage": "Enter the time as 24-hour HHMM, for example 0800 or 2130."
+    },
+    {
+      "name": "med2",
+      "group": "Item 2",
+      "label": "Medication",
+      "type": "text",
+      "required": false,
+      "maxLength": 60
+    },
+    {
+      "name": "dose2",
+      "group": "Item 2",
+      "label": "Dose",
+      "type": "text",
+      "required": false,
+      "maxLength": 30,
+      "width": "130px"
+    },
+    {
+      "name": "time3",
+      "group": "Item 3",
+      "label": "Time (HHMM)",
+      "type": "text",
+      "required": false,
+      "maxLength": 4,
+      "inputMode": "numeric",
+      "width": "84px",
+      "pattern": "^([01][0-9]|2[0-3])[0-5][0-9]$",
+      "patternMessage": "Enter the time as 24-hour HHMM, for example 0800 or 2130."
+    },
+    {
+      "name": "med3",
+      "group": "Item 3",
+      "label": "Medication",
+      "type": "text",
+      "required": false,
+      "maxLength": 60
+    },
+    {
+      "name": "dose3",
+      "group": "Item 3",
+      "label": "Dose",
+      "type": "text",
+      "required": false,
+      "maxLength": 30,
+      "width": "130px"
+    },
+    {
+      "name": "time4",
+      "group": "Item 4",
+      "label": "Time (HHMM)",
+      "type": "text",
+      "required": false,
+      "maxLength": 4,
+      "inputMode": "numeric",
+      "width": "84px",
+      "pattern": "^([01][0-9]|2[0-3])[0-5][0-9]$",
+      "patternMessage": "Enter the time as 24-hour HHMM, for example 0800 or 2130."
+    },
+    {
+      "name": "med4",
+      "group": "Item 4",
+      "label": "Medication",
+      "type": "text",
+      "required": false,
+      "maxLength": 60
+    },
+    {
+      "name": "dose4",
+      "group": "Item 4",
+      "label": "Dose",
+      "type": "text",
+      "required": false,
+      "maxLength": 30,
+      "width": "130px"
+    },
+    {
+      "name": "time5",
+      "group": "Item 5",
+      "label": "Time (HHMM)",
+      "type": "text",
+      "required": false,
+      "maxLength": 4,
+      "inputMode": "numeric",
+      "width": "84px",
+      "pattern": "^([01][0-9]|2[0-3])[0-5][0-9]$",
+      "patternMessage": "Enter the time as 24-hour HHMM, for example 0800 or 2130."
+    },
+    {
+      "name": "med5",
+      "group": "Item 5",
+      "label": "Medication",
+      "type": "text",
+      "required": false,
+      "maxLength": 60
+    },
+    {
+      "name": "dose5",
+      "group": "Item 5",
+      "label": "Dose",
+      "type": "text",
+      "required": false,
+      "maxLength": 30,
+      "width": "130px"
+    },
+    {
+      "name": "time6",
+      "group": "Item 6",
+      "label": "Time (HHMM)",
+      "type": "text",
+      "required": false,
+      "maxLength": 4,
+      "inputMode": "numeric",
+      "width": "84px",
+      "pattern": "^([01][0-9]|2[0-3])[0-5][0-9]$",
+      "patternMessage": "Enter the time as 24-hour HHMM, for example 0800 or 2130."
+    },
+    {
+      "name": "med6",
+      "group": "Item 6",
+      "label": "Medication",
+      "type": "text",
+      "required": false,
+      "maxLength": 60
+    },
+    {
+      "name": "dose6",
+      "group": "Item 6",
+      "label": "Dose",
+      "type": "text",
+      "required": false,
+      "maxLength": 30,
+      "width": "130px"
+    },
+    {
+      "name": "time7",
+      "group": "Item 7",
+      "label": "Time (HHMM)",
+      "type": "text",
+      "required": false,
+      "maxLength": 4,
+      "inputMode": "numeric",
+      "width": "84px",
+      "pattern": "^([01][0-9]|2[0-3])[0-5][0-9]$",
+      "patternMessage": "Enter the time as 24-hour HHMM, for example 0800 or 2130."
+    },
+    {
+      "name": "med7",
+      "group": "Item 7",
+      "label": "Medication",
+      "type": "text",
+      "required": false,
+      "maxLength": 60
+    },
+    {
+      "name": "dose7",
+      "group": "Item 7",
+      "label": "Dose",
+      "type": "text",
+      "required": false,
+      "maxLength": 30,
+      "width": "130px"
+    },
+    {
+      "name": "time8",
+      "group": "Item 8",
+      "label": "Time (HHMM)",
+      "type": "text",
+      "required": false,
+      "maxLength": 4,
+      "inputMode": "numeric",
+      "width": "84px",
+      "pattern": "^([01][0-9]|2[0-3])[0-5][0-9]$",
+      "patternMessage": "Enter the time as 24-hour HHMM, for example 0800 or 2130."
+    },
+    {
+      "name": "med8",
+      "group": "Item 8",
+      "label": "Medication",
+      "type": "text",
+      "required": false,
+      "maxLength": 60
+    },
+    {
+      "name": "dose8",
+      "group": "Item 8",
+      "label": "Dose",
+      "type": "text",
+      "required": false,
+      "maxLength": 30,
+      "width": "130px"
+    },
+    {
+      "name": "notes",
+      "label": "Notes",
+      "type": "textarea",
+      "maxLength": 200,
+      "rows": 2,
+      "placeholder": "Take with food"
+    }
+  ],
+  "elements": [
+    {
+      "type": "image",
+      "x": 18,
+      "y": 18,
+      "w": 296,
+      "h": 64,
+      "src": "meditrak-lockup.png"
+    },
+    {
+      "type": "text",
+      "x": 330,
+      "y": 14,
+      "w": 348,
+      "h": 32,
+      "text": "MEDICATION SCHEDULE",
+      "fontSize": 24,
+      "bold": true,
+      "align": "right",
+      "wrap": false
+    },
+    {
+      "type": "text",
+      "x": 330,
+      "y": 48,
+      "w": 348,
+      "h": 42,
+      "text": "{{date|date}}",
+      "fontSize": 34,
+      "bold": true,
+      "align": "right",
+      "wrap": false,
+      "showIf": "date"
+    },
+    {
+      "type": "line",
+      "x1": 0,
+      "y1": 102,
+      "x2": 696,
+      "y2": 102,
+      "width": 4
+    },
+    {
+      "type": "group",
+      "flow": true,
+      "y": 12,
+      "h": 60,
+      "showIf": "patient",
+      "elements": [
+        {
+          "type": "text",
+          "x": 18,
+          "y": 0,
+          "w": 130,
+          "h": 60,
+          "text": "PATIENT",
+          "fontSize": 22,
+          "bold": true,
+          "wrap": false
+        },
+        {
+          "type": "text",
+          "x": 150,
+          "y": 0,
+          "w": 528,
+          "h": 60,
+          "text": "{{patient}}",
+          "fontSize": 46,
+          "minFontSize": 22,
+          "bold": true,
+          "wrap": false
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "flow": true,
+      "y": 12,
+      "h": 42,
+      "elements": [
+        {
+          "type": "rect",
+          "x": 0,
+          "y": 0,
+          "w": 696,
+          "h": 42,
+          "fill": true
+        },
+        {
+          "type": "text",
+          "x": 18,
+          "y": 0,
+          "w": 130,
+          "h": 42,
+          "text": "TIME",
+          "fontSize": 24,
+          "bold": true,
+          "background": "black",
+          "wrap": false
+        },
+        {
+          "type": "text",
+          "x": 160,
+          "y": 0,
+          "w": 320,
+          "h": 42,
+          "text": "MEDICATION",
+          "fontSize": 24,
+          "bold": true,
+          "background": "black",
+          "wrap": false
+        },
+        {
+          "type": "text",
+          "x": 490,
+          "y": 0,
+          "w": 188,
+          "h": 42,
+          "text": "DOSE",
+          "fontSize": 24,
+          "bold": true,
+          "background": "black",
+          "align": "right",
+          "wrap": false
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "flow": true,
+      "y": 0,
+      "h": 72,
+      "showIf": "med1",
+      "elements": [
+        {
+          "type": "text",
+          "x": 18,
+          "y": 4,
+          "w": 128,
+          "h": 64,
+          "text": "{{time1}}",
+          "font": "DejaVu Sans Mono",
+          "fontSize": 46,
+          "minFontSize": 28,
+          "bold": true,
+          "wrap": false
+        },
+        {
+          "type": "text",
+          "x": 160,
+          "y": 4,
+          "w": 320,
+          "h": 64,
+          "text": "{{med1}}",
+          "fontSize": 36,
+          "minFontSize": 20,
+          "bold": true,
+          "lineHeight": 1.05,
+          "singleLineMin": 26
+        },
+        {
+          "type": "text",
+          "x": 490,
+          "y": 4,
+          "w": 188,
+          "h": 64,
+          "text": "{{dose1}}",
+          "fontSize": 34,
+          "minFontSize": 18,
+          "bold": true,
+          "align": "right",
+          "lineHeight": 1.05,
+          "wrap": true,
+          "singleLineMin": 24
+        },
+        {
+          "type": "line",
+          "x1": 18,
+          "y1": 71,
+          "x2": 678,
+          "y2": 71,
+          "width": 2
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "flow": true,
+      "y": 0,
+      "h": 72,
+      "showIf": "med2",
+      "elements": [
+        {
+          "type": "text",
+          "x": 18,
+          "y": 4,
+          "w": 128,
+          "h": 64,
+          "text": "{{time2}}",
+          "font": "DejaVu Sans Mono",
+          "fontSize": 46,
+          "minFontSize": 28,
+          "bold": true,
+          "wrap": false
+        },
+        {
+          "type": "text",
+          "x": 160,
+          "y": 4,
+          "w": 320,
+          "h": 64,
+          "text": "{{med2}}",
+          "fontSize": 36,
+          "minFontSize": 20,
+          "bold": true,
+          "lineHeight": 1.05,
+          "singleLineMin": 26
+        },
+        {
+          "type": "text",
+          "x": 490,
+          "y": 4,
+          "w": 188,
+          "h": 64,
+          "text": "{{dose2}}",
+          "fontSize": 34,
+          "minFontSize": 18,
+          "bold": true,
+          "align": "right",
+          "lineHeight": 1.05,
+          "wrap": true,
+          "singleLineMin": 24
+        },
+        {
+          "type": "line",
+          "x1": 18,
+          "y1": 71,
+          "x2": 678,
+          "y2": 71,
+          "width": 2
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "flow": true,
+      "y": 0,
+      "h": 72,
+      "showIf": "med3",
+      "elements": [
+        {
+          "type": "text",
+          "x": 18,
+          "y": 4,
+          "w": 128,
+          "h": 64,
+          "text": "{{time3}}",
+          "font": "DejaVu Sans Mono",
+          "fontSize": 46,
+          "minFontSize": 28,
+          "bold": true,
+          "wrap": false
+        },
+        {
+          "type": "text",
+          "x": 160,
+          "y": 4,
+          "w": 320,
+          "h": 64,
+          "text": "{{med3}}",
+          "fontSize": 36,
+          "minFontSize": 20,
+          "bold": true,
+          "lineHeight": 1.05,
+          "singleLineMin": 26
+        },
+        {
+          "type": "text",
+          "x": 490,
+          "y": 4,
+          "w": 188,
+          "h": 64,
+          "text": "{{dose3}}",
+          "fontSize": 34,
+          "minFontSize": 18,
+          "bold": true,
+          "align": "right",
+          "lineHeight": 1.05,
+          "wrap": true,
+          "singleLineMin": 24
+        },
+        {
+          "type": "line",
+          "x1": 18,
+          "y1": 71,
+          "x2": 678,
+          "y2": 71,
+          "width": 2
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "flow": true,
+      "y": 0,
+      "h": 72,
+      "showIf": "med4",
+      "elements": [
+        {
+          "type": "text",
+          "x": 18,
+          "y": 4,
+          "w": 128,
+          "h": 64,
+          "text": "{{time4}}",
+          "font": "DejaVu Sans Mono",
+          "fontSize": 46,
+          "minFontSize": 28,
+          "bold": true,
+          "wrap": false
+        },
+        {
+          "type": "text",
+          "x": 160,
+          "y": 4,
+          "w": 320,
+          "h": 64,
+          "text": "{{med4}}",
+          "fontSize": 36,
+          "minFontSize": 20,
+          "bold": true,
+          "lineHeight": 1.05,
+          "singleLineMin": 26
+        },
+        {
+          "type": "text",
+          "x": 490,
+          "y": 4,
+          "w": 188,
+          "h": 64,
+          "text": "{{dose4}}",
+          "fontSize": 34,
+          "minFontSize": 18,
+          "bold": true,
+          "align": "right",
+          "lineHeight": 1.05,
+          "wrap": true,
+          "singleLineMin": 24
+        },
+        {
+          "type": "line",
+          "x1": 18,
+          "y1": 71,
+          "x2": 678,
+          "y2": 71,
+          "width": 2
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "flow": true,
+      "y": 0,
+      "h": 72,
+      "showIf": "med5",
+      "elements": [
+        {
+          "type": "text",
+          "x": 18,
+          "y": 4,
+          "w": 128,
+          "h": 64,
+          "text": "{{time5}}",
+          "font": "DejaVu Sans Mono",
+          "fontSize": 46,
+          "minFontSize": 28,
+          "bold": true,
+          "wrap": false
+        },
+        {
+          "type": "text",
+          "x": 160,
+          "y": 4,
+          "w": 320,
+          "h": 64,
+          "text": "{{med5}}",
+          "fontSize": 36,
+          "minFontSize": 20,
+          "bold": true,
+          "lineHeight": 1.05,
+          "singleLineMin": 26
+        },
+        {
+          "type": "text",
+          "x": 490,
+          "y": 4,
+          "w": 188,
+          "h": 64,
+          "text": "{{dose5}}",
+          "fontSize": 34,
+          "minFontSize": 18,
+          "bold": true,
+          "align": "right",
+          "lineHeight": 1.05,
+          "wrap": true,
+          "singleLineMin": 24
+        },
+        {
+          "type": "line",
+          "x1": 18,
+          "y1": 71,
+          "x2": 678,
+          "y2": 71,
+          "width": 2
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "flow": true,
+      "y": 0,
+      "h": 72,
+      "showIf": "med6",
+      "elements": [
+        {
+          "type": "text",
+          "x": 18,
+          "y": 4,
+          "w": 128,
+          "h": 64,
+          "text": "{{time6}}",
+          "font": "DejaVu Sans Mono",
+          "fontSize": 46,
+          "minFontSize": 28,
+          "bold": true,
+          "wrap": false
+        },
+        {
+          "type": "text",
+          "x": 160,
+          "y": 4,
+          "w": 320,
+          "h": 64,
+          "text": "{{med6}}",
+          "fontSize": 36,
+          "minFontSize": 20,
+          "bold": true,
+          "lineHeight": 1.05,
+          "singleLineMin": 26
+        },
+        {
+          "type": "text",
+          "x": 490,
+          "y": 4,
+          "w": 188,
+          "h": 64,
+          "text": "{{dose6}}",
+          "fontSize": 34,
+          "minFontSize": 18,
+          "bold": true,
+          "align": "right",
+          "lineHeight": 1.05,
+          "wrap": true,
+          "singleLineMin": 24
+        },
+        {
+          "type": "line",
+          "x1": 18,
+          "y1": 71,
+          "x2": 678,
+          "y2": 71,
+          "width": 2
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "flow": true,
+      "y": 0,
+      "h": 72,
+      "showIf": "med7",
+      "elements": [
+        {
+          "type": "text",
+          "x": 18,
+          "y": 4,
+          "w": 128,
+          "h": 64,
+          "text": "{{time7}}",
+          "font": "DejaVu Sans Mono",
+          "fontSize": 46,
+          "minFontSize": 28,
+          "bold": true,
+          "wrap": false
+        },
+        {
+          "type": "text",
+          "x": 160,
+          "y": 4,
+          "w": 320,
+          "h": 64,
+          "text": "{{med7}}",
+          "fontSize": 36,
+          "minFontSize": 20,
+          "bold": true,
+          "lineHeight": 1.05,
+          "singleLineMin": 26
+        },
+        {
+          "type": "text",
+          "x": 490,
+          "y": 4,
+          "w": 188,
+          "h": 64,
+          "text": "{{dose7}}",
+          "fontSize": 34,
+          "minFontSize": 18,
+          "bold": true,
+          "align": "right",
+          "lineHeight": 1.05,
+          "wrap": true,
+          "singleLineMin": 24
+        },
+        {
+          "type": "line",
+          "x1": 18,
+          "y1": 71,
+          "x2": 678,
+          "y2": 71,
+          "width": 2
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "flow": true,
+      "y": 0,
+      "h": 72,
+      "showIf": "med8",
+      "elements": [
+        {
+          "type": "text",
+          "x": 18,
+          "y": 4,
+          "w": 128,
+          "h": 64,
+          "text": "{{time8}}",
+          "font": "DejaVu Sans Mono",
+          "fontSize": 46,
+          "minFontSize": 28,
+          "bold": true,
+          "wrap": false
+        },
+        {
+          "type": "text",
+          "x": 160,
+          "y": 4,
+          "w": 320,
+          "h": 64,
+          "text": "{{med8}}",
+          "fontSize": 36,
+          "minFontSize": 20,
+          "bold": true,
+          "lineHeight": 1.05,
+          "singleLineMin": 26
+        },
+        {
+          "type": "text",
+          "x": 490,
+          "y": 4,
+          "w": 188,
+          "h": 64,
+          "text": "{{dose8}}",
+          "fontSize": 34,
+          "minFontSize": 18,
+          "bold": true,
+          "align": "right",
+          "lineHeight": 1.05,
+          "wrap": true,
+          "singleLineMin": 24
+        },
+        {
+          "type": "line",
+          "x1": 18,
+          "y1": 71,
+          "x2": 678,
+          "y2": 71,
+          "width": 2
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "flow": true,
+      "y": 12,
+      "h": 66,
+      "showIf": "notes",
+      "elements": [
+        {
+          "type": "text",
+          "x": 18,
+          "y": 0,
+          "w": 660,
+          "h": 66,
+          "text": "Notes: {{notes}}",
+          "fontSize": 28,
+          "minFontSize": 18,
+          "valign": "top",
+          "lineHeight": 1.1
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "flow": true,
+      "y": 10,
+      "h": 28,
+      "elements": [
+        {
+          "type": "text",
+          "x": 18,
+          "y": 0,
+          "w": 660,
+          "h": 28,
+          "text": "Printed {{_date|date}} {{_time}}",
+          "fontSize": 20,
+          "wrap": false
+        }
+      ]
+    }
+  ]
+}

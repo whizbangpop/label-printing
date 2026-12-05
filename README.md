@@ -184,7 +184,25 @@ there's no restart needed. A custom template with the same `id` as a built-in re
 **Text options:** `fontSize` (max), `minFontSize` (it shrinks to fit the box), `fit:false`,
 `wrap:false`, `bold`, `italic`, `font` (any installed family; drop `.ttf` files in `data/fonts`),
 `align` left/center/right, `valign` top/middle/bottom, `lineHeight`, `padding`,
+`singleLineMin` (keep the text on one line while it can stay at least this size, then wrap),
 `background:"black"` (white-on-black).
+
+**Field options:** `required`, `placeholder`, `default` (`"today"` for dates), `maxLength`, `help`,
+`pattern` + `patternMessage` (a regular expression the value must match, e.g. 24-hour HHMM:
+`"^([01][0-9]|2[0-3])[0-5][0-9]$"`; checked in the form and again before printing), `inputMode`
+(e.g. `"numeric"`), and `group` + `width`: consecutive fields with the same `group` sit on one line
+in the form (e.g. Time, Medication and Dose for one entry), with column captions above the first.
+
+**Variable-length labels (continuous tape):** set `"trim": true` (with `rotate: 0`) and the label is
+cut just below the content; `lengthMm` becomes the maximum length, `minLengthMm` the minimum and
+`trimMargin` (dots, default 16) the space left at the end. Combine it with:
+
+* `"type": "group"`: a set of child `elements` positioned relative to the group (one table row, say),
+  shown or hidden together with `showIf` / `hideIf`. Give it `h` to fix its height.
+* `"flow": true` on any element or group: it is placed directly below everything drawn before it,
+  with its `y` as the gap above it. Hidden optional rows then leave no blank space.
+
+See `templates/meditrak-medications.json` for a worked example.
 
 **Placeholders:** `{{field}}`, filters `|upper` `|lower` `|trim` `|date` (→ `23 Nov 2026`), and
 built-ins `{{_date}}` `{{_time}}` `{{_datetime}}` `{{_user}}` (the signed-in email).

@@ -56,7 +56,8 @@ function renderTemplateList(filter = '') {
 }
 
 function mediaText(t) {
-  return t.labelName.includes('continuous') ? `${t.labelName}, ${t.lengthMm} mm long` : t.labelName;
+  if (!t.labelName.includes('continuous')) return t.labelName;
+  return t.fitsContent ? `${t.labelName}, length fits content (max ${t.lengthMm} mm)` : `${t.labelName}, ${t.lengthMm} mm long`;
 }
 
 function selectTemplate(id) {
@@ -76,61 +77,133 @@ function selectTemplate(id) {
   updatePrintButton();
 }
 
+function makeInput(f, saved) {
+  let input;
+  if (f.type === 'textarea') {
+    input = document.createElement('textarea');
+    input.rows = f.rows || 3;
+  } else if (f.type === 'select') {
+    input = document.createElement('select');
+    for (const opt of f.options || []) {
+      const o = document.createElement('option');
+      const { value, label: text } = typeof opt === 'object' ? opt : { value: opt, label: opt };
+      o.value = value; o.textContent = text;
+      input.append(o);
+    }
+  } else {
+    input = document.createElement('input');
+    input.type = f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : f.type === 'checkbox' ? 'checkbox' : 'text';
+  }
+  input.name = f.name;
+  input.id = `f_${f.name}`;
+  if (f.placeholder && 'placeholder' in input) input.placeholder = f.placeholder;
+  if (f.maxLength) input.maxLength = f.maxLength;
+  if (f.required) input.required = true;
+  if (f.pattern) input.pattern = f.pattern;
+  if (f.patternMessage) input.title = f.patternMessage;
+  if (f.inputMode) input.inputMode = f.inputMode;
+
+  // Initial value: remembered value (not for dates, which go stale) → default.
+  let v = f.type === 'date' ? undefined : saved[f.name];
+  if (v === undefined) v = f.default === 'today' ? todayIso() : f.default;
+  if (f.type === 'checkbox') input.checked = Boolean(v);
+  else if (v !== undefined) input.value = v;
+
+  input.addEventListener('input', onFieldChange);
+  input.addEventListener('change', onFieldChange);
+  return input;
+}
+
+function fieldLabel(text, required, forId) {
+  const title = document.createElement('label');
+  if (forId) title.htmlFor = forId;
+  if (required) title.insertAdjacentHTML('beforeend', '<span class="req" aria-hidden="true">*</span> ');
+  title.append(`${text}:`);
+  return title;
+}
+
+// Fields with the same "group" (e.g. Time, Medication, Dose for one entry)
+// share one line. Column captions are shown on the first line of a run.
 function buildFields(t) {
   const wrap = $('fields');
   wrap.replaceChildren();
   const saved = store.get(`fields:${t.id}`) || {};
-  for (const f of t.fields) {
+  let lastSignature = null;
+  for (let i = 0; i < t.fields.length; i++) {
+    const f = t.fields[i];
     const row = document.createElement('div');
     row.className = 'row';
-    const id = `f_${f.name}`;
-    let input;
-    if (f.type === 'textarea') {
-      input = document.createElement('textarea');
-      input.rows = f.rows || 3;
-    } else if (f.type === 'select') {
-      input = document.createElement('select');
-      for (const opt of f.options || []) {
-        const o = document.createElement('option');
-        const { value, label: text } = typeof opt === 'object' ? opt : { value: opt, label: opt };
-        o.value = value; o.textContent = text;
-        input.append(o);
+
+    if (!f.group) {
+      lastSignature = null;
+      const input = makeInput(f, saved);
+      const cell = document.createElement('div');
+      cell.append(input);
+      row.append(fieldLabel(f.label || f.name, f.required, input.id), cell);
+      if (f.help) {
+        const h = document.createElement('div');
+        h.className = 'help';
+        h.textContent = f.help;
+        row.append(h);
       }
-    } else {
-      input = document.createElement('input');
-      input.type = f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : f.type === 'checkbox' ? 'checkbox' : 'text';
+      wrap.append(row);
+      continue;
     }
-    input.name = f.name;
-    input.id = id;
-    if (f.placeholder && 'placeholder' in input) input.placeholder = f.placeholder;
-    if (f.maxLength) input.maxLength = f.maxLength;
-    if (f.required) input.required = true;
 
-    // Initial value: remembered value (not for dates, which go stale) → default.
-    let v = f.type === 'date' ? undefined : saved[f.name];
-    if (v === undefined) v = f.default === 'today' ? todayIso() : f.default;
-    if (f.type === 'checkbox') input.checked = Boolean(v);
-    else if (v !== undefined) input.value = v;
+    const members = [f];
+    while (t.fields[i + 1]?.group === f.group) members.push(t.fields[++i]);
+    const signature = members.map((m) => m.label).join('|');
 
-    input.addEventListener('input', onFieldChange);
-    input.addEventListener('change', onFieldChange);
-
-    const title = document.createElement('label');
-    title.htmlFor = id;
-    if (f.required) title.insertAdjacentHTML('beforeend', '<span class="req" aria-hidden="true">*</span> ');
-    title.append(`${f.label || f.name}:`);
-    const cell = document.createElement('div');
-    cell.append(input);
-    row.append(title, cell);
-    if (f.help) {
-      const h = document.createElement('div');
-      h.className = 'help';
-      h.textContent = f.help;
-      row.append(h);
+    if (signature !== lastSignature) {
+      const caps = document.createElement('div');
+      caps.className = 'row';
+      caps.append(document.createElement('span'));
+      const cells = document.createElement('div');
+      cells.className = 'group-cells captions';
+      for (const m of members) {
+        const c = document.createElement('span');
+        c.textContent = m.label;
+        if (m.width) c.style.flex = `0 0 ${m.width}`;
+        cells.append(c);
+      }
+      caps.append(cells);
+      wrap.append(caps);
+      lastSignature = signature;
     }
+
+    const cells = document.createElement('div');
+    cells.className = 'group-cells';
+    for (const m of members) {
+      const input = makeInput(m, saved);
+      input.setAttribute('aria-label', `${f.group} ${m.label}`);
+      if (m.width) input.style.flex = `0 0 ${m.width}`;
+      cells.append(input);
+    }
+    const label = fieldLabel(f.group, members.some((m) => m.required), `f_${members[0].name}`);
+    row.append(label, cells);
     wrap.append(row);
   }
+  showFieldProblems();
   wrap.querySelector('input,textarea,select')?.focus();
+}
+
+// Flags values that don't match a field's pattern (e.g. a time that isn't HHMM).
+function showFieldProblems() {
+  const problems = [];
+  for (const f of state.current?.fields || []) {
+    const el = $('labelForm').elements.namedItem(f.name);
+    const bad = Boolean(el?.validity?.patternMismatch);
+    el?.classList.toggle('bad', bad);
+    if (bad) problems.push(`${f.group ? `${f.group}, ${f.label}` : f.label}: ${f.patternMessage || 'invalid format'}`);
+  }
+  const box = $('formMsg');
+  box.replaceChildren();
+  box.className = problems.length ? 'msg err' : 'msg';
+  for (const p of problems) {
+    const line = document.createElement('div');
+    line.textContent = `Error: ${p}`;
+    box.append(line);
+  }
 }
 
 function readFields() {
@@ -144,6 +217,7 @@ function readFields() {
 
 function onFieldChange() {
   store.set(`fields:${state.current.id}`, readFields());
+  showFieldProblems();
   schedulePreview();
   updatePrintButton();
 }

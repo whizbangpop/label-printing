@@ -39,8 +39,27 @@ function validate(t) {
     if (!f.name) throw new Error('field missing "name"');
     f.type ??= 'text';
     if (!FIELD_TYPES.has(f.type)) throw new Error(`field ${f.name}: unknown type ${f.type}`);
+    if (f.pattern) {
+      try { new RegExp(f.pattern); } catch { throw new Error(`field ${f.name}: invalid pattern`); }
+    }
   }
-  resolveGeometry(t); // throws on bad geometry
+  validateElements(t.elements, 'elements');
+  const geo = resolveGeometry(t); // throws on bad geometry
+  if (t.trim && (!geo.continuous || geo.rotate !== 0)) {
+    throw new Error('"trim" needs continuous tape and rotate 0');
+  }
+}
+
+const ELEMENT_TYPES = new Set(['text', 'qr', 'barcode', 'image', 'rect', 'line', 'group']);
+
+function validateElements(list, where) {
+  for (const [i, el] of list.entries()) {
+    if (!ELEMENT_TYPES.has(el.type)) throw new Error(`${where}[${i}]: unknown element type "${el.type}"`);
+    if (el.type === 'group') {
+      if (!Array.isArray(el.elements) || !el.elements.length) throw new Error(`${where}[${i}]: group needs "elements"`);
+      validateElements(el.elements, `${where}[${i}].elements`);
+    }
+  }
 }
 
 /** Templates are re-read on every call so edits in the mounted folder show up without a restart. */
@@ -66,6 +85,7 @@ export function publicTemplate(t) {
     label: t.label,
     labelName: g.label.name,
     lengthMm: Math.round((g.print.height / (300 / 25.4)) * 10) / 10,
+    fitsContent: Boolean(t.trim),
     fields: t.fields,
     source: t._source,
   };
