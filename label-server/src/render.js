@@ -76,7 +76,8 @@ function wrapText(ctx, text, width, wrap) {
   const lines = [];
   for (const para of text.split('\n')) {
     if (!wrap) { lines.push(para); continue; }
-    const words = para.split(/\s+/).filter(Boolean);
+    // Split on ordinary spaces only: a non-breaking space (U+00A0) never wraps.
+    const words = para.split(/[ \t]+/).filter(Boolean);
     if (!words.length) { lines.push(''); continue; }
     let line = '';
     for (const w of words) {

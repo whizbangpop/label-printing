@@ -46,10 +46,24 @@ async function fetchOne(token) {
 const hhmm = (t) => String(t).replace(':', '').padStart(4, '0');
 
 function qualifier(s) {
-  if (s.frequency === 'weekly' && s.days?.length) return ` (${s.days.join(', ')})`;
-  if (s.frequency === 'every_n_days' && s.interval_days > 1) return ` (every ${s.interval_days} days)`;
-  if (s.frequency === 'as_needed') return ' (as needed)';
+  if (s.frequency === 'weekly' && s.days?.length) return ` (${s.days.join(',\u00a0')})`;
+  if (s.frequency === 'every_n_days' && s.interval_days > 1) return ` (every\u00a0${s.interval_days}\u00a0days)`;
+  if (s.frequency === 'as_needed') return ' (as\u00a0needed)';
   return '';
+}
+
+const num = (n) => String(Number(Number(n).toFixed(3)));
+
+/** The dose for the Dose column: "1000 mg (2 tablets)", "20 mg (1 capsule)", "125 mg (0.5 ml)". */
+// Non-breaking spaces keep "1000 mg" and "(2 tablets)" whole on the label,
+// so a long dose wraps only before the bracket.
+const NB = '\u00a0';
+export function doseLabel(m, dose) {
+  if (dose === null || dose === undefined || !(m.strength > 0)) return dose ? `${num(dose)}${NB}${m.strength_unit}` : '';
+  const amount = `${num(dose)}${NB}${m.strength_unit}`;
+  if (m.form === 'vial') return `${amount} (${num(dose / m.strength)}${NB}ml)`;
+  const count = dose / m.strength;
+  return `${amount} (${num(count)}${NB}${m.form}${count === 1 ? '' : 's'})`;
 }
 
 /** One row per scheduled time; as-needed and unscheduled medicines get one row with no time. */
@@ -58,7 +72,7 @@ export function toEntries(data) {
   for (const m of data.medications || []) {
     const notes = [m.instructions];
     if (!m.schedules?.length) {
-      entries.push({ time: '', medication: m.label, dose: m.default_dose_short, note: 'No schedule', notes: notes.filter(Boolean), medName: m.name, timed: false });
+      entries.push({ time: '', medication: m.name, dose: doseLabel(m, m.default_dose), note: 'No schedule', notes: notes.filter(Boolean), medName: m.name, timed: false });
       continue;
     }
     for (const s of m.schedules) {
@@ -67,8 +81,8 @@ export function toEntries(data) {
       for (const t of times) {
         entries.push({
           time: t ? hhmm(t) : '',
-          medication: m.label + qualifier(s),
-          dose: s.dose_short,
+          medication: m.name + qualifier(s),
+          dose: doseLabel(m, s.dose),
           note: s.description,
           notes: n,
           medName: m.name,
