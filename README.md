@@ -367,4 +367,5 @@ then `SERVER_URL=… AGENT_TOKEN=… CF_ACCESS_CLIENT_ID=… CF_ACCESS_CLIENT_SE
 | Agent log: `HTTP 403` | Access denied the token, or `CF_ACCESS_AUD` lacks the agent app's AUD |
 | `Printer detected: False` | Cable/power, Editor Lite still on, restart add-on after plugging in |
 | Printer flashes red after a job | Loaded roll doesn't match the template's `label` |
+| Server log: `EACCES: permission denied, open '/data/state/…'` | Rebuild the image (`docker compose up -d --build`); the entrypoint now fixes `data/state` ownership. Or run `sudo chown -R 1000:1000 data/state` |
 | UI says *Timed out waiting for the printer* | Agent connected but USB write hung. Power-cycle the printer |
