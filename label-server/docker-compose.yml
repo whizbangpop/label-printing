@@ -8,6 +8,7 @@ services:
     volumes:
       - ./data/templates:/data/templates   # your own templates (override built-ins by id)
       - ./data/fonts:/data/fonts           # optional extra .ttf/.otf fonts
+      - ./data/state:/data/state           # sign-in secret and linked apps (back this up)
     # No ports published: the only way in is through the Cloudflare tunnel below.
     # Uncomment for local testing on http://localhost:3000
     # ports:

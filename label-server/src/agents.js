@@ -101,10 +101,12 @@ export class AgentHub extends EventEmitter {
   }
 
   /** Send a print job and resolve when the agent confirms it printed. */
-  sendJob(agentId, { label, png, copies = 1, cut = true }, { onProgress } = {}) {
+  sendJob(agentId, { label, png, copies = 1, cut = true }, { onProgress, jobId = crypto.randomUUID() } = {}) {
     const agent = this.pick(agentId);
-    if (!agent) return Promise.reject(Object.assign(new Error('No printer is online'), { status: 503 }));
-    const jobId = crypto.randomUUID();
+    if (!agent) {
+      const msg = agentId ? `Printer "${agentId}" is not online` : 'No printer is online';
+      return Promise.reject(Object.assign(new Error(msg), { status: 503 }));
+    }
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(jobId);

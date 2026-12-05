@@ -230,3 +230,12 @@ table.grid td.content { max-width: 160px; overflow: hidden; text-overflow: ellip
 .mt-apply { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
 .mt-count { font-size: 11px; }
 .mt-count.over { color: #cc0000; font-weight: bold; }
+
+/* ---------- myHearth sign-in and linked apps ---------- */
+.header-info { display: flex; align-items: center; gap: 10px; }
+.header-info form { display: inline; margin: 0; }
+.linkbtn { background: none; border: none; padding: 0; color: #003399; text-decoration: underline; cursor: pointer; font-size: 11px; }
+.mt-link { margin: 4px 0 6px; padding: 5px 8px; background: #eef3f8; border: 1px solid #99aabb; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.mt-link .btn { text-decoration: none; color: inherit; display: inline-block; }
+.link-page { max-width: 520px; margin: 30px auto; }
+.link-page .btn { text-decoration: none; display: inline-block; }

@@ -383,7 +383,7 @@ function setupMeditrak(t) {
   else {
     $('mtListWrap').hidden = true;
     setMtMsg(state.meditrakConfigured === false
-      ? 'Meditrak is not set up on this server. Set MEDITRAK_URL and MEDITRAK_TOKENS to enable it.'
+      ? 'Meditrak is not set up on this server. Set MEDITRAK_URL and MEDITRAK_LINK_SECRET (or MEDITRAK_TOKENS) to enable it.'
       : '', state.meditrakConfigured === false ? 'info' : '');
   }
   $('mtLoad').disabled = state.meditrakConfigured === false;
@@ -402,9 +402,10 @@ $('mtLoad').addEventListener('click', async () => {
   try {
     const data = await (await api('/api/meditrak')).json();
     if (!data.configured) {
-      setMtMsg('Meditrak is not set up on this server. Set MEDITRAK_URL and MEDITRAK_TOKENS to enable it.', 'info');
+      setMtMsg('Meditrak is not set up on this server. Set MEDITRAK_URL and MEDITRAK_LINK_SECRET (or MEDITRAK_TOKENS) to enable it.', 'info');
       return;
     }
+    renderLink(data.link);
     mt.people = data.people;
     mt.loadedFor = Date.now();
     const sel = $('mtPerson');
@@ -413,7 +414,11 @@ $('mtLoad').addEventListener('click', async () => {
     if (mt.people.some((p) => p.id === prev)) sel.value = prev;
     $('mtPersonWrap').hidden = mt.people.length < 2;
     if (data.errors.length) setMtMsg(`Error: ${data.errors.join(' ')}`, 'err');
-    if (!mt.people.length) { $('mtListWrap').hidden = true; return; }
+    if (!mt.people.length) {
+      $('mtListWrap').hidden = true;
+      if (!data.errors.length && data.link?.available && !data.link.linked) setMtMsg('Connect your Meditrak account first.', 'info');
+      return;
+    }
     renderMeditrakList(true);
   } catch (err) {
     setMtMsg(`Error: could not load medications (${err.message}).`, 'err');
@@ -424,6 +429,41 @@ $('mtLoad').addEventListener('click', async () => {
 });
 
 $('mtPerson').addEventListener('change', () => renderMeditrakList(true));
+
+// Your own Meditrak account, linked through myHearth.
+function renderLink(link) {
+  const box = $('mtLink');
+  mt.link = link || null;
+  box.replaceChildren();
+  box.hidden = !link?.available;
+  if (!link?.available) return;
+  if (link.linked) {
+    box.append(`Linked to your Meditrak account${link.person ? ` (${link.person})` : ''}. `);
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'linkbtn', textContent: 'Unlink' });
+    b.addEventListener('click', async () => {
+      if (!confirm('Unlink Meditrak? This server will no longer be able to read your medicines.')) return;
+      try {
+        await api('/api/v1/links/meditrak', { method: 'DELETE' });
+        mt.people = mt.people.filter((p) => p.id !== 'me');
+        renderLink({ ...link, linked: false });
+        setMtMsg('Meditrak unlinked.', 'ok');
+        if (mt.people.length) renderMeditrakList(true); else $('mtListWrap').hidden = true;
+      } catch (err) { setMtMsg(`Error: could not unlink (${err.message}).`, 'err'); }
+    });
+    box.append(b);
+  } else {
+    box.append('Load your own medicines: ');
+    box.append(Object.assign(document.createElement('a'), { href: link.connectUrl, className: 'btn', textContent: 'Connect Meditrak' }));
+  }
+}
+
+async function refreshLink() {
+  try {
+    const { links } = await (await api('/api/v1/links')).json();
+    const l = links.find((x) => x.app === 'meditrak');
+    if (l) renderLink({ available: l.available, linked: l.linked, person: l.person?.name, connectUrl: '/link/meditrak' });
+  } catch { /* links need myHearth sign-in; ignore otherwise */ }
+}
 
 function currentPerson() {
   return mt.people.find((p) => p.id === $('mtPerson').value) || mt.people[0];
@@ -525,8 +565,16 @@ async function boot() {
   $('templateSearch').addEventListener('input', (e) => renderTemplateList(e.target.value));
   try {
     const me = await (await api('/api/me')).json();
-    $('user').textContent = me.email ? `Logged in as: ${me.email}` : '';
+    const who = me.name && me.email ? `${me.name} (${me.email})` : me.name || me.email;
+    $('user').textContent = who ? `Logged in as: ${who}` : '';
+    $('logoutForm').hidden = !me.signIn;
     state.meditrakConfigured = Boolean(me.meditrak);
+    if (me.signIn) await refreshLink();
+    const linked = new URLSearchParams(location.search).get('linked');
+    if (linked === 'meditrak') {
+      history.replaceState(null, '', location.pathname);
+      state.justLinked = true;
+    }
   } catch { /* ignore */ }
   try {
     state.templates = await (await api('/api/templates')).json();
@@ -536,7 +584,10 @@ async function boot() {
   }
   renderTemplateList();
   const last = store.get('lastTemplate');
-  if (last && state.templates.some((t) => t.id === last)) selectTemplate(last);
+  if (state.justLinked && state.templates.some((t) => t.meditrak)) {
+    selectTemplate(state.templates.find((t) => t.meditrak).id);
+    setMtMsg('Meditrak is linked. Click Load from Meditrak to fill the label with your medicines.', 'ok');
+  } else if (last && state.templates.some((t) => t.id === last)) selectTemplate(last);
   refreshAgents();
   refreshJobs();
   setInterval(refreshAgents, 5000);

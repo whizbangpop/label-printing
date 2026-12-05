@@ -23,7 +23,8 @@ from site B. Neither router needs open ports.
 
 ### Security layers
 
-1. **Users** reach the UI only through Cloudflare Access (your IdP, one-time PIN, etc.).
+1. **Users** reach the UI only through Cloudflare Access (your IdP, one-time PIN, etc.), and
+   optionally sign in with myHearth too (section 4).
 2. **The agent** gets through Access with a **service token** on a separate `/agent` Access application.
 3. **The agent** must also present `AGENT_TOKEN`, a shared secret checked by the server.
 4. *Optional:* the server verifies the Cloudflare Access JWT on every request (`CF_ACCESS_TEAM_DOMAIN` +
@@ -213,35 +214,75 @@ built-ins `{{_date}}` `{{_time}}` `{{_datetime}}` `{{_user}}` (the signed-in ema
 
 ---
 
-## 4. Optional: load medicines from Meditrak
+## 4. Optional: sign in with myHearth
 
-The **Meditrak medication schedule** template can fill itself from
-[Meditrak](https://github.com/whizbangpop/meditrak). Pick the template, click **Load from Meditrak**,
-tick the doses you want (one row per scheduled time; timed doses are ticked by default) and click
-**Add Selected to Label**. It fills the time, medication and dose rows, the patient name and any
-instructions or schedule notes. Check the preview, then print. The list is fetched when you click
-and isn't stored.
+With myHearth (authentik) sign-in on, everyone signs in with their myHearth account. That
+identity is what links them to other myHearth services such as Meditrak. Cloudflare Access can
+stay in front as well.
 
-1. In Meditrak, each person whose medicines you want goes to **Profile → API keys → Create key** and
-   copies the key (starts `mtk_`).
-2. If Meditrak is behind Cloudflare Access, create a service token and a second Access application
-   for the Meditrak host with **path `api/v1`** and a **Service Auth** policy for that token (same
-   pattern as the agent's `/agent` application above).
+1. In authentik, **Applications → Providers → Create → OAuth2/OpenID Provider** named
+   `Label printing`: client type **Confidential**, redirect URI
+   `https://labels.example.com/auth/callback`, scopes `openid email profile`, **Subject mode:
+   Based on the User's hashed ID** (the default; it must match Meditrak's provider).
+2. **Applications → Create**: slug `label-printing`, that provider, launch URL
+   `https://labels.example.com/`, bound to the groups who may print.
 3. Add to `label-server/.env` and run `docker compose up -d`:
 
    ```env
-   MEDITRAK_URL=https://meditrak.hendonet.xyz
-   MEDITRAK_TOKENS=mtk_firstperson,mtk_secondperson
-   MEDITRAK_CF_ACCESS_CLIENT_ID=xxxx.access
-   MEDITRAK_CF_ACCESS_CLIENT_SECRET=xxxx
+   BASE_URL=https://labels.example.com
+   OIDC_ISSUER=https://auth.myhearth.uk/application/o/label-printing/
+   OIDC_CLIENT_ID=...
+   OIDC_CLIENT_SECRET=...
    ```
 
-With more than one key, a person picker appears. **Anyone who can open the label site can see the
-linked people's medicines**, so keep the label site's Access policy as tight as Meditrak's. Revoke a
-key in Meditrak to cut off access.
+The header then shows who is signed in and a *Sign out* link. The sign-in secret and linked
+apps live in `data/state` (back it up). Set `SESSION_SECRET` to keep them independent of that
+folder: it also encrypts the stored Meditrak keys.
 
-Other templates can use this too: add `"meditrak": {"rows": 8, "time": "time{n}", "medication":
-"med{n}", "dose": "dose{n}", "patient": "patient", "notes": "notes"}` naming your template's fields.
+---
+
+## 5. Optional: link Meditrak
+
+People link their own [Meditrak](https://github.com/whizbangpop/meditrak) account through
+myHearth. The link works both ways: the **Meditrak medication schedule** template's *Load from
+Meditrak* loads their own medicines here, and Meditrak's *Medicines → Print label* page prints
+on their printer through the API below.
+
+1. Turn on myHearth sign-in (section 4) here and in Meditrak.
+2. Generate a secret with `openssl rand -hex 32`. Set it as `MEDITRAK_LINK_SECRET` here and
+   `LABELS_LINK_SECRET` in Meditrak, with each side's address:
+
+   ```env
+   # label-server/.env
+   MEDITRAK_URL=https://meditrak.hendonet.xyz
+   MEDITRAK_LINK_SECRET=<the secret>
+   # Meditrak .env
+   LABELS_URL=https://labels.example.com
+   LABELS_LINK_SECRET=<the same secret>
+   ```
+3. **Behind Cloudflare Access:** the two servers call each other's `/api/v1`. Give each host a
+   second Access application with **path `api/v1`** and a **Service Auth** policy for a service
+   token (same pattern as the agent's `/agent` application), then set
+   `MEDITRAK_CF_ACCESS_CLIENT_ID` / `_SECRET` here and `LABELS_CF_ACCESS_CLIENT_ID` / `_SECRET`
+   in Meditrak. If you verify the Access JWT here, add the new application's AUD to
+   `CF_ACCESS_AUD`.
+4. Each person picks the template and clicks **Connect Meditrak** (or starts from Meditrak).
+   Meditrak checks they're the same myHearth user on both sides and asks them to approve.
+   Then **Load from Meditrak**, tick the doses (one row per scheduled time; timed doses are
+   ticked by default) and **Add Selected to Label**.
+
+Either side can unlink; Meditrak revokes the key and this server forgets it. A person only
+ever sees their own medicines through the link.
+
+**Older setup, still supported:** shared Meditrak API keys in `MEDITRAK_TOKENS` (comma
+separated, one per person, created on Meditrak's *Profile → API keys*). With more than one
+list, a person picker appears. Anyone who can open the label site can see those people's
+medicines, so prefer linking.
+
+Other templates can use Meditrak (and structured data through the API) too: add
+`"table": {"rows": 8, "time": "time{n}", "medication": "med{n}", "dose": "dose{n}", "patient":
+"patient", "notes": "notes"}` naming your template's fields. The older key `"meditrak"` works
+as well.
 
 ---
 
@@ -258,10 +299,43 @@ Other templates can use this too: add `"meditrak": {"rows": 8, "time": "time{n}"
 | `JOB_TIMEOUT_MS` | 60000 | How long to wait for the printer to confirm |
 | `TZ` | UTC | Affects `{{_date}}` / `{{_time}}` |
 | `PORT` | 3000 | |
-| `MEDITRAK_URL`, `MEDITRAK_TOKENS` | | Load medicines from Meditrak (section 4) |
+| `BASE_URL` | `http://localhost:3000` | Public address, for sign-in and linking redirects |
+| `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | | myHearth sign-in (section 4) |
+| `OIDC_PROVIDER_NAME` | myHearth | Shown on the page |
+| `SESSION_SECRET` | generated into `STATE_DIR` | Signs sessions, encrypts stored links |
+| `STATE_DIR` | `/data/state` | Sign-in secret and linked apps |
+| `MEDITRAK_URL`, `MEDITRAK_LINK_SECRET` | | Link Meditrak (section 5) |
+| `MEDITRAK_TOKENS` | | Older shared-key setup (section 5) |
 | `MEDITRAK_CF_ACCESS_CLIENT_ID`, `..._SECRET` | | Access service token for Meditrak's API |
 
-### HTTP API (all behind Access)
+### HTTP API v1 (`/api/v1`, for people and linked apps)
+
+The stable API for other services. Callers are either a signed-in person (the browser session)
+or a **linked app** sending `Authorization: Bearer <link secret>`, `X-Linked-App: <app>` and
+`X-On-Behalf-Of: <myHearth subject>`; an app is served only for people who linked it, within the
+scopes they approved (`labels:print`). Errors are `{"error": "message", "code": "machine_code"}`
+(`sign_in_required`, `not_linked`, `insufficient_scope`, `template_not_found`,
+`invalid_request`, `printer_offline`, `printer_timeout`, `printer_error`…).
+
+| Method and path | |
+| --- | --- |
+| `GET /api/v1` | Version, caller, scopes and limits |
+| `GET /api/v1/templates`, `GET /api/v1/templates/:id` | Templates with their fields, size and `table` mapping |
+| `GET /api/v1/printers` | Connected printers: `id`, `name`, `online`, `model` |
+| `POST /api/v1/preview` | `{template, fields?, data?}` → PNG (missing required fields allowed) |
+| `POST /api/v1/jobs` | `{template, fields?, data?, copies?, printer?, wait?}` → job. Waits for the printer (200) unless `wait:false` (202, then poll) |
+| `GET /api/v1/jobs`, `GET /api/v1/jobs/:id` | The caller's recent jobs and their status (`sending`, `printing`, `done`, `error`) |
+| `GET /api/v1/links`, `DELETE /api/v1/links/:app` | A person's linked apps; unlink (an app may remove its own link) |
+
+`fields` sets template fields by name. `data` fills them through the template's `table`
+mapping, so a caller doesn't need to know field names: `{"patient": "Jo", "notes": "…", "rows":
+[{"time": "0800", "medication": "Paracetamol", "dose": "1000 mg (2 tablets)"}]}`. Fields in
+`fields` win over `data`.
+
+Linking (`/link/:app` and `/link/:app/callback`) is an OAuth 2 authorization-code flow with PKCE
+in which the other app is the authorization server; see `src/apps.js`.
+
+### Web UI endpoints (used by the page itself)
 
 `GET /api/templates` · `GET /api/agents` · `GET /api/jobs` · `GET /api/me` · `GET /api/meditrak` ·
 `POST /api/preview {templateId, fields}` → PNG ·

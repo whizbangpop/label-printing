@@ -12,6 +12,7 @@
     <div class="header-title">Label Printing System</div>
     <div class="header-info">
       <span id="user"></span>
+      <form id="logoutForm" method="post" action="/auth/logout" hidden><button type="submit" class="linkbtn">Sign out</button></form>
     </div>
   </div>
 
@@ -50,6 +51,7 @@
           </table>
           <div id="mtBox" hidden>
             <div class="section">Import from Meditrak</div>
+            <div id="mtLink" class="mt-link" hidden></div>
             <div class="mt-controls">
               <label id="mtPersonWrap" hidden>Person: <select id="mtPerson"></select></label>
               <button type="button" id="mtLoad" class="btn">Load from Meditrak</button>

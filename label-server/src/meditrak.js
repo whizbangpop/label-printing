@@ -1,6 +1,12 @@
+import { fetchAsUser, getApp, linkingAvailable } from './apps.js';
+import { getLink } from './state.js';
+
 // Reads medication lists from Meditrak's read-only API and turns them into
 // rows for a label (time, medication, dose). Nothing is stored here: the
 // list is fetched when someone clicks "Load from Meditrak".
+//
+// The signed-in person's own list comes through their Meditrak link (see
+// apps.js). The shared keys below are the older setup and still work:
 //
 //   MEDITRAK_URL                      e.g. https://meditrak.hendonet.xyz
 //   MEDITRAK_TOKENS                   one or more Meditrak API keys, comma separated
@@ -105,11 +111,31 @@ function describeFailure(err) {
   return err?.message || 'Unknown error';
 }
 
-/** Every configured person's list. A failure for one person doesn't hide the others. */
-export async function fetchPeople() {
+/** The signed-in person's own list through their link, as { person, error, link }. */
+async function fetchLinked(subject) {
+  if (!linkingAvailable('meditrak')) return { link: null };
+  const app = getApp('meditrak');
+  const link = { available: true, linked: false, connectUrl: '/link/meditrak' };
+  const stored = subject ? getLink(subject, 'meditrak') : null;
+  if (!stored) return { link };
+  Object.assign(link, { linked: true, person: stored.person?.name || null, linkedAt: stored.linkedAt });
+  try {
+    const { json } = await fetchAsUser(app, subject, '/api/v1/medications');
+    return { link, person: { id: 'me', name: json.person?.name || stored.person?.name || 'Me', linked: true, entries: toEntries(json) } };
+  } catch (err) {
+    if (err.unlinked) link.linked = false;
+    const reason = err.unlinked || err.status ? err.message : describeFailure(err);
+    console.warn(`[meditrak] linked list: ${reason}`);
+    return { link, error: `Your Meditrak: ${reason}` };
+  }
+}
+
+/** Every available person's list. A failure for one person doesn't hide the others. */
+export async function fetchPeople(subject) {
+  const mine = await fetchLinked(subject);
   const results = await Promise.allSettled(TOKENS.map(fetchOne));
-  const people = [];
-  const errors = [];
+  const people = mine.person ? [mine.person] : [];
+  const errors = mine.error ? [mine.error] : [];
   results.forEach((r, i) => {
     if (r.status === 'fulfilled') {
       people.push({ id: String(i), name: r.value.person?.name || `Person ${i + 1}`, entries: toEntries(r.value) });
@@ -119,5 +145,5 @@ export async function fetchPeople() {
       errors.push(`Key #${i + 1}: ${reason}`);
     }
   });
-  return { people, errors };
+  return { people, errors, link: mine.link };
 }
