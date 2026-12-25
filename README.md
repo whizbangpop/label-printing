@@ -307,14 +307,17 @@ as well.
 | `MEDITRAK_URL`, `MEDITRAK_LINK_SECRET` | | Link Meditrak (section 5) |
 | `MEDITRAK_TOKENS` | | Older shared-key setup (section 5) |
 | `MEDITRAK_CF_ACCESS_CLIENT_ID`, `..._SECRET` | | Access service token for Meditrak's API |
+| `API_KEYS` | | `name:key` pairs, comma separated, for devices and scripts that print through `/api/v1`. Keys need 32+ characters |
+| `API_CORS_ORIGINS` | | Websites allowed to call `/api/v1` from a browser with such a key, comma separated |
 
-### HTTP API v1 (`/api/v1`, for people and linked apps)
+### HTTP API v1 (`/api/v1`, for people, linked apps and devices)
 
-The stable API for other services. Callers are either a signed-in person (the browser session)
-or a **linked app** sending `Authorization: Bearer <link secret>`, `X-Linked-App: <app>` and
+The stable API for other services. Callers are a signed-in person (the browser session), a
+**device or script** sending `Authorization: Bearer <key>` with a key from `API_KEYS`, or a
+**linked app** sending `Authorization: Bearer <link secret>`, `X-Linked-App: <app>` and
 `X-On-Behalf-Of: <myHearth subject>`; an app is served only for people who linked it, within the
 scopes they approved (`labels:print`). Errors are `{"error": "message", "code": "machine_code"}`
-(`sign_in_required`, `not_linked`, `insufficient_scope`, `template_not_found`,
+(`sign_in_required`, `invalid_credentials`, `not_linked`, `insufficient_scope`, `template_not_found`,
 `invalid_request`, `printer_offline`, `printer_timeout`, `printer_error`…).
 
 | Method and path | |
@@ -331,6 +334,11 @@ scopes they approved (`labels:print`). Errors are `{"error": "message", "code": 
 mapping, so a caller doesn't need to know field names: `{"patient": "Jo", "notes": "…", "rows":
 [{"time": "0800", "medication": "Paracetamol", "dose": "1000 mg (2 tablets)"}]}`. Fields in
 `fields` win over `data`.
+
+A device key can list templates and printers, preview, print and see its own jobs; it can't open
+the rest of the site or see anyone's Meditrak data. Behind Cloudflare Access, the device also
+needs a service token for an Access application on path `api/v1` (as in section 5). For calls from
+a website, turn on *Bypass options requests to origin* in that application's CORS settings.
 
 Linking (`/link/:app` and `/link/:app/callback`) is an OAuth 2 authorization-code flow with PKCE
 in which the other app is the authorization server; see `src/apps.js`.
