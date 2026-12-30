@@ -5,10 +5,13 @@
 //  * a linked app: "Authorization: Bearer <app link secret>",
 //    "X-Linked-App: <app id>" and "X-On-Behalf-Of: <myHearth subject>".
 //    The app is served only for people who linked it, and only within the
-//    scopes they approved (labels:print covers everything here).
+//    scopes they approved (labels:print covers everything here); or
+//  * a device or script with its own key from API_KEYS:
+//    "Authorization: Bearer <key>".
 //
 // Errors are JSON: { "error": "message", "code": "machine_code" }.
 import express from 'express';
+import { apiKeyFromRequest } from './api-keys.js';
 import { appFromRequest, getApp, linkingAvailable, unlink } from './apps.js';
 import { oidcEnabled, PROVIDER_NAME } from './oidc.js';
 import { getTemplate, loadTemplates, publicTemplate } from './templates.js';
@@ -28,6 +31,8 @@ function caller(req) {
     const who = linkedUser(subject) || {};
     return { kind: 'app', app, subject, scopes: link.scopes, user: who.email || who.name || subject, source: app.id };
   }
+  const key = apiKeyFromRequest(req);
+  if (key) return { kind: 'key', subject: null, scopes: ['labels:print'], user: key.name, source: `key:${key.name}` };
   if (req.get('authorization')) return { error: [401, 'invalid_credentials', 'The credentials were not accepted.'] };
   if (oidcEnabled && !req.session?.user) return { error: [401, 'sign_in_required', `Sign in with ${PROVIDER_NAME} first.`] };
   return {

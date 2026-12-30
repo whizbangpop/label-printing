@@ -10,6 +10,7 @@ import { fetchPeople, meditrakConfigured } from './meditrak.js';
 import { authRouter, identityMiddleware, oidcEnabled, PROVIDER_NAME, requireUser, sessionMiddleware } from './oidc.js';
 import { linkingAvailable, linkRouter } from './apps.js';
 import { apiV1Router } from './api-v1.js';
+import { apiCors } from './api-keys.js';
 import { clampCopies, hub, jobs, printers, submitJob } from './printing.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -27,6 +28,8 @@ app.set('trust proxy', true);
 
 app.get('/healthz', (_req, res) => res.json({ ok: true, agents: hub.list().length }));
 
+// Before the Access check: browsers send CORS preflights without credentials.
+app.use('/api/v1', apiCors());
 app.use(accessMiddleware());
 app.use(express.json({ limit: '256kb' }));
 app.use(sessionMiddleware());
